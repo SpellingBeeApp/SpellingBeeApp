@@ -1,13 +1,16 @@
 import { PracticeWord } from "@/types/PracticeWord";
 
 /**
- * Original word list for ESL/EFL learners — not sourced from any specific
- * book. Deliberately different in kind from VOCABULARY_WORDS: those are
- * rare, spelling-bee-difficulty words; these are common, everyday words
- * ESL learners frequently misuse or confuse, grouped loosely around:
- * connector/transition words, frequently-confused descriptive words, and
- * collocational verbs — the categories real ESL vocabulary references
- * (e.g. Cambridge's "English Vocabulary in Use") actually emphasize.
+ * 60 words selected from the Oxford 3000 — the core word list Oxford
+ * publishes for English learners and that ESL/EFL teachers and dictionaries
+ * widely reference (https://www.oxfordlearnersdictionaries.com/wordlists/oxford3000-5000).
+ * Every word below was cross-checked against the real published list.
+ * Definitions and example sentences are original, written for this app,
+ * not copied from Oxford's own materials. Deliberately different in kind
+ * from VOCABULARY_WORDS: those are rare, spelling-bee-difficulty words;
+ * these are common, everyday words ESL learners frequently misuse or
+ * confuse (connectors, frequently-confused descriptive words, and
+ * collocational verbs).
  */
 export const ESL_WORDS: PracticeWord[] = [
   { word: "however", partOfSpeech: "adverb", definition: "Used to introduce a statement that contrasts with something just said.", sentence: "I wanted to go for a walk; however, it started raining." },
@@ -17,17 +20,17 @@ export const ESL_WORDS: PracticeWord[] = [
   { word: "nevertheless", partOfSpeech: "adverb", definition: "In spite of that; even so.", sentence: "The test was hard. Nevertheless, she passed." },
   { word: "furthermore", partOfSpeech: "adverb", definition: "In addition; used to add a new point to what was just said.", sentence: "The plan saves money. Furthermore, it saves time." },
   { word: "meanwhile", partOfSpeech: "adverb", definition: "At the same time as something else is happening.", sentence: "She cooked dinner; meanwhile, he set the table." },
-  { word: "consequently", partOfSpeech: "adverb", definition: "As a result of something.", sentence: "He didn't study. Consequently, he failed the test." },
+  { word: "therefore", partOfSpeech: "adverb", definition: "For that reason; as a result.", sentence: "The shop was closed; therefore, we went home." },
   { word: "otherwise", partOfSpeech: "adverb", definition: "If not; under different circumstances.", sentence: "Wear a coat, otherwise you'll get cold." },
-  { word: "moreover", partOfSpeech: "adverb", definition: "In addition to what has already been said; also.", sentence: "The hotel was cheap. Moreover, it was close to the beach." },
-  { word: "besides", partOfSpeech: "preposition", definition: "In addition to; apart from.", sentence: "Besides English, she speaks French and Spanish." },
+  { word: "thus", partOfSpeech: "adverb", definition: "In this way; as a result (a bit more formal than 'so').", sentence: "She studied every night, thus improving her grades quickly." },
+  { word: "apart", partOfSpeech: "adverb", definition: "Used with 'from' to mean 'except for' or 'not including.'", sentence: "Apart from one small typo, the essay was perfect." },
   { word: "instead", partOfSpeech: "adverb", definition: "In place of something else.", sentence: "I don't want coffee; I'll have tea instead." },
-  { word: "regardless", partOfSpeech: "adverb", definition: "Without being affected by something; anyway.", sentence: "She finished the race, regardless of her injury." },
+  { word: "though", partOfSpeech: "conjunction", definition: "Despite the fact that (like 'although'); also used informally at the end of a sentence to mean 'however.'", sentence: "I like the city — it's expensive, though." },
   { word: "convenient", partOfSpeech: "adjective", definition: "Easy to use or suited to someone's needs, without causing trouble.", sentence: "The new schedule is more convenient for working parents." },
   { word: "particular", partOfSpeech: "adjective", definition: "Specific; relating to one single thing, not general.", sentence: "I'm looking for a particular shade of blue." },
   { word: "actually", partOfSpeech: "adverb", definition: "Used to say what is really true, especially when it's surprising.", sentence: "I thought the movie was boring, but I actually enjoyed it." },
   { word: "sensible", partOfSpeech: "adjective", definition: "Showing good judgment; practical and reasonable.", sentence: "It was sensible to bring an umbrella." },
-  { word: "sympathetic", partOfSpeech: "adjective", definition: "Showing understanding and care for someone else's feelings or problems.", sentence: "She was sympathetic when I told her about my bad day." },
+  { word: "anxious", partOfSpeech: "adjective", definition: "Feeling worried or nervous about something that might happen.", sentence: "She felt anxious before her driving test." },
   { word: "embarrassed", partOfSpeech: "adjective", definition: "Feeling awkward, ashamed, or self-conscious.", sentence: "He felt embarrassed when he tripped in front of the class." },
   { word: "confident", partOfSpeech: "adjective", definition: "Feeling sure about your own abilities or qualities.", sentence: "She felt confident walking into the interview." },
   { word: "comfortable", partOfSpeech: "adjective", definition: "Physically relaxed, or free from worry.", sentence: "The chair was soft and comfortable." },
@@ -40,11 +43,11 @@ export const ESL_WORDS: PracticeWord[] = [
   { word: "efficient", partOfSpeech: "adjective", definition: "Doing something well without wasting time or energy.", sentence: "The new process is much more efficient than the old one." },
   { word: "accurate", partOfSpeech: "adjective", definition: "Correct and exact, with no mistakes.", sentence: "Please give me accurate directions to your house." },
   { word: "appropriate", partOfSpeech: "adjective", definition: "Suitable or correct for a particular situation.", sentence: "Jeans aren't appropriate for a job interview." },
-  { word: "sufficient", partOfSpeech: "adjective", definition: "Enough for a particular purpose.", sentence: "We don't have sufficient evidence to be sure." },
+  { word: "enough", partOfSpeech: "adjective", definition: "As much as is needed; sufficient.", sentence: "We don't have enough chairs for everyone." },
   { word: "capable", partOfSpeech: "adjective", definition: "Having the ability or skill to do something.", sentence: "She is capable of solving the problem on her own." },
   { word: "flexible", partOfSpeech: "adjective", definition: "Able to change or adapt easily.", sentence: "My work schedule is flexible, so I can start late." },
   { word: "consistent", partOfSpeech: "adjective", definition: "Always behaving or happening in the same way.", sentence: "He's very consistent — he practices every single day." },
-  { word: "legitimate", partOfSpeech: "adjective", definition: "Allowed by law or accepted rules; genuine.", sentence: "She had a legitimate reason for being late." },
+  { word: "reasonable", partOfSpeech: "adjective", definition: "Fair and sensible; within acceptable limits.", sentence: "The price seemed reasonable for such a nice hotel." },
   { word: "achieve", partOfSpeech: "verb", definition: "To successfully complete or reach a goal through effort.", sentence: "She worked hard to achieve her dream of becoming a doctor." },
   { word: "ensure", partOfSpeech: "verb", definition: "To make certain that something happens or is true.", sentence: "Please ensure the door is locked before you leave." },
   { word: "require", partOfSpeech: "verb", definition: "To need something, or to officially demand it.", sentence: "This job requires excellent communication skills." },
@@ -55,9 +58,9 @@ export const ESL_WORDS: PracticeWord[] = [
   { word: "acquire", partOfSpeech: "verb", definition: "To get or obtain something, often over time.", sentence: "He acquired a lot of new skills during his internship." },
   { word: "obtain", partOfSpeech: "verb", definition: "To get something, usually through effort.", sentence: "You'll need to obtain a permit before building the fence." },
   { word: "recognize", partOfSpeech: "verb", definition: "To know someone or something because you've seen or experienced it before.", sentence: "I almost didn't recognize her with short hair." },
-  { word: "accomplish", partOfSpeech: "verb", definition: "To successfully complete something.", sentence: "They accomplished the project ahead of schedule." },
+  { word: "manage", partOfSpeech: "verb", definition: "To succeed in doing something difficult, or to be in charge of something.", sentence: "She managed to finish the race despite the rain." },
   { word: "participate", partOfSpeech: "verb", definition: "To take part in an activity or event.", sentence: "All students are encouraged to participate in the discussion." },
-  { word: "cooperate", partOfSpeech: "verb", definition: "To work together with others toward the same goal.", sentence: "The two teams agreed to cooperate on the project." },
+  { word: "contribute", partOfSpeech: "verb", definition: "To give something, such as money, help, or ideas, as part of a larger effort.", sentence: "Everyone was asked to contribute an idea for the project." },
   { word: "hesitate", partOfSpeech: "verb", definition: "To pause before doing or saying something because you're unsure.", sentence: "Don't hesitate to ask if you need help." },
   { word: "rely", partOfSpeech: "verb", definition: "To depend on someone or something for help or support.", sentence: "You can rely on her to finish the job on time." },
   { word: "succeed", partOfSpeech: "verb", definition: "To achieve what you were trying to do.", sentence: "With enough practice, you will succeed." },

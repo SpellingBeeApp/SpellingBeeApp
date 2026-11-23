@@ -33,7 +33,8 @@ const TRACKS: Record<
     label: "🌍 ESL Everyday Words",
     words: ESL_WORDS,
     description: "Common everyday words and connectors English learners often mix up",
-    source: "An original word list written for this app — not sourced from any specific book.",
+    source:
+      "Words selected from the Oxford 3000 — the core word list used by Oxford's own learner dictionaries and widely referenced by ESL teachers. Definitions and example sentences were written for this app.",
   },
 };
 
