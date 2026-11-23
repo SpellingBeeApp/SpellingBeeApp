@@ -311,6 +311,13 @@ export default function VocabularyPractice() {
             <button className="btn btn-primary btn-lg rounded-full w-full mt-2" onClick={startSession}>
               Start a Session ({SESSION_SIZE} words) 📖
             </button>
+
+            <Link
+              href="/vocabulary/dashboard"
+              className="link link-hover text-sm text-base-content/60"
+            >
+              📊 View your vocabulary dashboard
+            </Link>
           </div>
         </div>
       </div>
@@ -344,6 +351,12 @@ export default function VocabularyPractice() {
                 Home
               </Link>
             </div>
+            <Link
+              href="/vocabulary/dashboard"
+              className="link link-hover text-sm text-center text-base-content/60 block"
+            >
+              📊 View your vocabulary dashboard
+            </Link>
           </div>
         </div>
       </div>
