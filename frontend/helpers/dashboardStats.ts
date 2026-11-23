@@ -64,7 +64,13 @@ const computeCurrentStreak = (history: PracticeProgress["history"]): number => {
 export const computeDashboardStats = (
   progress: PracticeProgress,
 ): DashboardStats => {
-  const { history, wordBoxes, sessionsCompleted, wordsMastered } = progress;
+  const { wordBoxes, sessionsCompleted, wordsMastered } = progress;
+
+  // This dashboard is spelling-specific — wordBoxes and history are shared
+  // across spelling and vocabulary (so a word's Leitner box reflects
+  // overall familiarity either way), so both need filtering here to avoid
+  // vocabulary words/attempts silently leaking into spelling-only stats.
+  const history = progress.history.filter((attempt) => attempt.mode === "spelling");
 
   const totalAttempts = history.length;
   const totalCorrect = history.filter((attempt) => attempt.correct).length;
@@ -107,7 +113,7 @@ export const computeDashboardStats = (
     .sort((a, b) => b.count - a.count);
 
   const mostMissedWords: MissedWordStat[] = Object.entries(wordBoxes)
-    .filter(([, entry]) => entry.count > 0 && entry.box < MAX_BOX)
+    .filter(([word, entry]) => word in ALL_PRACTICE_WORDS && entry.count > 0 && entry.box < MAX_BOX)
     .map(([word, entry]) => ({
       word,
       count: entry.count,

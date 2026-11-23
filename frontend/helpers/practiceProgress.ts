@@ -1,4 +1,4 @@
-import { AttemptRecord, Difficulty, MistakeType, PracticeProgress, WordBoxEntry } from "@/types/PracticeWord";
+import { AttemptRecord, PracticeProgress, WordBoxEntry } from "@/types/PracticeWord";
 
 const STORAGE_KEY = "secretbee_practice_progress";
 const MAX_HISTORY = 500;
@@ -137,13 +137,7 @@ export const recordCompletedSession = (): PracticeProgress => {
  * only the most recent MAX_HISTORY attempts so localStorage doesn't grow
  * without bound.
  */
-export const recordAttempt = (entry: {
-  word: string;
-  grade: number;
-  difficulty: Difficulty;
-  correct: boolean;
-  mistakeType?: MistakeType;
-}): PracticeProgress => {
+export const recordAttempt = (entry: Omit<AttemptRecord, "timestamp">): PracticeProgress => {
   const progress = loadPracticeProgress();
   const record: AttemptRecord = { ...entry, timestamp: Date.now() };
 

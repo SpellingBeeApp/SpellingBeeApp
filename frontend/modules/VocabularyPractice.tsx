@@ -11,6 +11,12 @@ import { PracticeWord } from "@/types/PracticeWord";
 import { shuffleArray } from "@/helpers/shuffleArray";
 import useWordPronunciation from "@/hooks/useWordPronunciation";
 import Confetti from "./PlayerRoom/Confetti";
+import {
+  recordAttempt,
+  recordCompletedSession,
+  recordCorrectAttempt,
+  recordMissedWord,
+} from "@/helpers/practiceProgress";
 
 const SESSION_SIZE = 8;
 
@@ -128,6 +134,20 @@ export default function VocabularyPractice() {
       if (!res.ok) throw new Error("grading failed");
       const data: GradeResult = await res.json();
       setGradeResult(data);
+
+      if (data.usesWordCorrectly) {
+        recordCorrectAttempt(currentProduceWord.word);
+      } else {
+        recordMissedWord(currentProduceWord.word);
+      }
+      recordAttempt({
+        word: currentProduceWord.word,
+        mode: "vocab-produce",
+        correct: data.usesWordCorrectly,
+        qualityRating: data.qualityRating,
+        aiFeedback: data.feedback,
+        aiTip: data.tip,
+      });
     } catch {
       setGradeError(true);
     } finally {
@@ -171,8 +191,16 @@ export default function VocabularyPractice() {
   const answerRecognize = (selected: string) => {
     if (recognizeAnswered || !currentRecognizeWord) return;
     const correct = currentRecognizeWord.word;
-    if (selected === correct) setRecognizeCorrect((c) => c + 1);
+    const isCorrect = selected === correct;
+    if (isCorrect) setRecognizeCorrect((c) => c + 1);
     setRecognizeAnswered({ selected, correct });
+
+    if (isCorrect) {
+      recordCorrectAttempt(correct);
+    } else {
+      recordMissedWord(correct);
+    }
+    recordAttempt({ word: correct, mode: "vocab-recognize", correct: isCorrect });
     window.setTimeout(() => {
       if (recognizeIdx < words.length - 1) {
         setRecognizeIdx((i) => i + 1);
@@ -217,17 +245,21 @@ export default function VocabularyPractice() {
       setRecallScore((s) => s + recallWordScore);
       setRecallRevealed(currentRecallWord.word.length);
       setRecallFeedback("correct");
+      recordCorrectAttempt(currentRecallWord.word);
     } else {
       setRecallWordScore((s) => Math.max(10, s - 10));
       setRecallFeedback("incorrect");
       window.setTimeout(() => setRecallFeedback(null), 1200);
+      recordMissedWord(currentRecallWord.word);
     }
+    recordAttempt({ word: currentRecallWord.word, mode: "vocab-recall", correct: isCorrect });
   };
 
   const nextRecallWord = () => {
     if (recallIdx < words.length - 1) {
       setRecallIdx((i) => i + 1);
     } else {
+      recordCompletedSession();
       setPhase("summary");
     }
   };

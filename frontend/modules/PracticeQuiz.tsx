@@ -253,6 +253,7 @@ export default function PracticeQuiz() {
     if (location) {
       recordAttempt({
         word: currentWord.word,
+        mode: "spelling",
         grade: location.grade,
         difficulty: location.difficulty,
         correct,
