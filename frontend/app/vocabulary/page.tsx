@@ -1,3 +1,3 @@
-import VocabularyComingSoon from "@/modules/VocabularyComingSoon";
+import VocabularyPractice from "@/modules/VocabularyPractice";
 
-export default VocabularyComingSoon;
+export default VocabularyPractice;
