@@ -18,16 +18,22 @@ type Stage = "learn" | "produce" | "recognize" | "recall";
 type Phase = "setup" | "session" | "summary";
 type Track = "middleSchool" | "esl";
 
-const TRACKS: Record<Track, { label: string; words: PracticeWord[]; description: string }> = {
+const TRACKS: Record<
+  Track,
+  { label: string; words: PracticeWord[]; description: string; source: string }
+> = {
   middleSchool: {
     label: "🐝 Middle School Words",
     words: VOCABULARY_WORDS,
-    description: "Words from “100 Words Every Middle Schooler Should Know”",
+    description: "Spelling-bee-level words for building a stronger vocabulary",
+    source:
+      "Word list from “100 Words Every Middle Schooler Should Know” (American Heritage Dictionaries). Definitions and example sentences were written for this app, not copied from the book.",
   },
   esl: {
     label: "🌍 ESL Everyday Words",
     words: ESL_WORDS,
     description: "Common everyday words and connectors English learners often mix up",
+    source: "An original word list written for this app — not sourced from any specific book.",
   },
 };
 
@@ -262,6 +268,12 @@ export default function VocabularyPractice() {
             <p className="text-xs text-base-content/50">
               {TRACKS[track].words.length} words — {TRACKS[track].description}
             </p>
+            <div className="w-full rounded-xl bg-base-200/60 border border-base-300 px-3 py-2 text-left">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-base-content/50">
+                Where these words come from
+              </p>
+              <p className="text-xs text-base-content/70 mt-0.5">{TRACKS[track].source}</p>
+            </div>
 
             <button className="btn btn-primary btn-lg rounded-full w-full mt-2" onClick={startSession}>
               Start a Session ({SESSION_SIZE} words) 📖
