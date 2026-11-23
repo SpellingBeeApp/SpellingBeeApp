@@ -3,18 +3,53 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Volume2, Check, Lock } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Volume2, Check, Star, BookOpen, PenSquare, Target, Search, Lightbulb } from "lucide-react";
 import { VOCABULARY_WORDS } from "@/data/vocabularyWords";
 import { PracticeWord } from "@/types/PracticeWord";
 import { shuffleArray } from "@/helpers/shuffleArray";
 import useWordPronunciation from "@/hooks/useWordPronunciation";
+import Confetti from "./PlayerRoom/Confetti";
 
 const SESSION_SIZE = 8;
 
 type Stage = "learn" | "produce" | "recognize" | "recall";
 type Phase = "setup" | "session" | "summary";
 
-type GradeResult = { usesWordCorrectly: boolean; feedback: string };
+type GradeResult = {
+  usesWordCorrectly: boolean;
+  qualityRating: number;
+  feedback: string;
+  tip: string;
+};
+
+const STAGE_ORDER: Stage[] = ["learn", "produce", "recognize", "recall"];
+const STAGE_META: Record<Stage, { label: string; icon: typeof BookOpen }> = {
+  learn: { label: "Learn", icon: BookOpen },
+  produce: { label: "Produce", icon: PenSquare },
+  recognize: { label: "Recognize", icon: Target },
+  recall: { label: "Recall", icon: Search },
+};
+
+const cardTransition = {
+  initial: { opacity: 0, y: 12 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -12 },
+  transition: { duration: 0.25, ease: "easeOut" as const },
+};
+
+function StarRating({ rating }: { rating: number }) {
+  return (
+    <div className="flex items-center gap-0.5" aria-label={`${rating} out of 5`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star
+          key={n}
+          className={`h-4 w-4 ${n <= rating ? "fill-primary text-primary" : "text-base-300"}`}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function VocabularyPractice() {
   const [phase, setPhase] = React.useState<Phase>("setup");
@@ -177,7 +212,7 @@ export default function VocabularyPractice() {
   if (phase === "setup") {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 pt-safe pb-safe honeycomb-bg">
-        <div className="card card-modern rounded-3xl w-full max-w-lg bg-base-100 shadow-2xl">
+        <div className="card card-modern rounded-3xl w-full max-w-lg bg-base-100 shadow-2xl animate-fade">
           <div className="card-body p-5 sm:p-8 items-center text-center space-y-4">
             <Link href="/" className="btn btn-ghost btn-sm rounded-full self-start -ml-2 -mb-2">
               ← Home
@@ -210,7 +245,8 @@ export default function VocabularyPractice() {
   if (phase === "summary") {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 pt-safe pb-safe honeycomb-bg">
-        <div className="card card-modern rounded-3xl w-full max-w-lg bg-base-100 shadow-2xl">
+        <Confetti />
+        <div className="card card-modern rounded-3xl w-full max-w-lg bg-base-100 shadow-2xl animate-fade">
           <div className="card-body p-5 sm:p-8 space-y-4 text-center">
             <h1 className="text-2xl sm:text-3xl font-bold">🎉 Session Complete!</h1>
             <div className="stats stats-vertical sm:stats-horizontal w-full shadow bg-primary/10 rounded-2xl">
@@ -242,239 +278,293 @@ export default function VocabularyPractice() {
   return (
     <div className="min-h-screen honeycomb-bg flex flex-col">
       <div className="flex-1 overflow-y-auto p-4 pt-safe md:p-6">
-        <div className="max-w-xl mx-auto space-y-4 pb-10">
+        <div className="max-w-xl mx-auto space-y-5 pb-10">
           <div className="flex justify-between items-center">
             <Link href="/" className="btn btn-ghost btn-sm rounded-full">
               ← Home
             </Link>
-            <div className="flex gap-1.5">
-              {(["learn", "produce", "recognize", "recall"] as Stage[]).map((s, i) => {
-                const order: Stage[] = ["learn", "produce", "recognize", "recall"];
-                const isDone = order.indexOf(stage) > i;
+
+            <div className="flex items-center gap-1 bg-base-100/70 rounded-full p-1 shadow-sm">
+              {STAGE_ORDER.map((s, i) => {
+                const isDone = STAGE_ORDER.indexOf(stage) > i;
                 const isActive = stage === s;
+                const Icon = STAGE_META[s].icon;
                 return (
-                  <span
+                  <div
                     key={s}
-                    className={`badge rounded-full ${
-                      isDone ? "badge-success" : isActive ? "badge-primary" : "badge-outline"
+                    className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 transition-colors ${
+                      isActive
+                        ? "bg-primary text-primary-content"
+                        : isDone
+                          ? "text-accent"
+                          : "text-base-content/30"
                     }`}
+                    title={STAGE_META[s].label}
                   >
-                    {i + 1}
-                  </span>
+                    {isDone ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
+                    <span className="text-[11px] font-bold hidden sm:inline">
+                      {STAGE_META[s].label}
+                    </span>
+                  </div>
                 );
               })}
             </div>
           </div>
 
-          {stage === "learn" && currentLearnWord && (
-            <div className="card card-modern rounded-3xl bg-base-100 shadow-xl">
-              <div className="card-body items-center text-center space-y-3 p-5 sm:p-8">
-                <span className="text-sm text-base-content/50">
-                  📖 Learn — Card {learnIdx + 1} of {words.length}
-                </span>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-3xl font-bold">{currentLearnWord.word}</h2>
-                  <button
-                    className="btn btn-circle btn-sm btn-primary"
-                    onClick={() => speak(currentLearnWord.word)}
-                    aria-label="Hear word"
-                  >
-                    <Volume2 className="h-4 w-4" />
-                  </button>
-                </div>
-                <p className="text-sm italic text-secondary font-medium">
-                  {currentLearnWord.partOfSpeech}
-                </p>
-                <p className="max-w-sm">{currentLearnWord.definition}</p>
-                {currentLearnWord.sentence && (
-                  <p className="text-sm italic text-base-content/60 max-w-sm">
-                    &ldquo;{currentLearnWord.sentence}&rdquo;
-                  </p>
-                )}
-                <div className="flex gap-2 w-full mt-2">
-                  <button
-                    className="btn rounded-full flex-1"
-                    disabled={learnIdx === 0}
-                    onClick={() => setLearnIdx((i) => i - 1)}
-                  >
-                    ← Back
-                  </button>
-                  <button
-                    className="btn btn-primary rounded-full flex-1"
-                    onClick={() => {
-                      if (learnIdx < words.length - 1) setLearnIdx((i) => i + 1);
-                      else goToProduce();
-                    }}
-                  >
-                    {learnIdx === words.length - 1 ? "Start writing →" : "Next →"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {stage === "produce" && currentProduceWord && (
-            <div className="card card-modern rounded-3xl bg-base-100 shadow-xl">
-              <div className="card-body space-y-3 p-5 sm:p-8">
-                <span className="text-sm text-base-content/50">
-                  ✍️ Produce — Word {produceIdx + 1} of {words.length}
-                </span>
-                <p className="text-center">
-                  Write your own sentence using <b>{currentProduceWord.word}</b>
-                </p>
-                <p className="text-xs text-center text-base-content/50">
-                  Reminder: {currentProduceWord.definition}
-                </p>
-                <textarea
-                  className="textarea textarea-bordered w-full rounded-xl"
-                  rows={3}
-                  placeholder="Type your sentence..."
-                  value={sentence}
-                  onChange={(e) => setSentence(e.target.value)}
-                  disabled={grading || !!gradeResult}
-                />
-                {!gradeResult && (
-                  <button
-                    className="btn btn-primary rounded-full w-full"
-                    onClick={checkSentence}
-                    disabled={!sentence.trim() || grading}
-                  >
-                    {grading ? "Checking with AI..." : "Check with AI"}
-                  </button>
-                )}
-                {gradeError && (
-                  <div className="alert alert-warning rounded-xl">
-                    <span>Couldn&apos;t reach the grading service — try again.</span>
-                  </div>
-                )}
-                {gradeResult && (
-                  <>
-                    <div
-                      className={`alert rounded-xl ${
-                        gradeResult.usesWordCorrectly ? "alert-success" : "alert-error"
-                      }`}
-                    >
-                      <span>{gradeResult.feedback}</span>
-                    </div>
-                    <button className="btn btn-primary rounded-full w-full" onClick={nextProduceWord}>
-                      {produceIdx === words.length - 1 ? "Start recognition check →" : "Next word →"}
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-
-          {stage === "recognize" && currentRecognizeWord && (
-            <div className="card card-modern rounded-3xl bg-base-100 shadow-xl">
-              <div className="card-body space-y-3 p-5 sm:p-8">
-                <span className="text-sm text-base-content/50">
-                  🎯 Recognize — Question {recognizeIdx + 1} of {words.length}
-                </span>
-                <p className="text-center">
-                  Which word means: <b>&ldquo;{currentRecognizeWord.definition}&rdquo;</b>?
-                </p>
-                <div className="flex flex-col gap-2">
-                  {recognizeOptions.map((option) => {
-                    const answered = recognizeAnswered;
-                    const isCorrectOption = answered && option === answered.correct;
-                    const isWrongSelected = answered && option === answered.selected && option !== answered.correct;
-                    return (
-                      <button
-                        key={option}
-                        className={`btn rounded-xl justify-start font-normal ${
-                          isCorrectOption
-                            ? "btn-success"
-                            : isWrongSelected
-                              ? "btn-error"
-                              : "btn-outline"
-                        }`}
-                        disabled={!!answered}
-                        onClick={() => answerRecognize(option)}
-                      >
-                        {option}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {stage === "recall" && currentRecallWord && (
-            <div className="card card-modern rounded-3xl bg-base-100 shadow-xl">
-              <div className="card-body items-center text-center space-y-3 p-5 sm:p-8">
-                <span className="text-sm text-base-content/50">
-                  🔍 Recall — Word {recallIdx + 1} of {words.length} · {recallScore} pts
-                </span>
-                <p className="italic">{currentRecallWord.partOfSpeech}</p>
-                <p className="max-w-sm">{currentRecallWord.definition}</p>
-                <div className="flex gap-1.5 flex-wrap justify-center">
-                  {currentRecallWord.word.split("").map((letter, i) => (
-                    <span
-                      key={i}
-                      className={`w-8 h-9 rounded-md grid place-items-center font-bold uppercase ${
-                        i < recallRevealed
-                          ? i === 0
-                            ? "bg-primary/20 text-primary-content"
-                            : "bg-secondary/20"
-                          : "bg-base-200 text-transparent"
-                      }`}
-                    >
-                      {i < recallRevealed ? letter : "•"}
+          <AnimatePresence mode="wait">
+            {stage === "learn" && currentLearnWord && (
+              <motion.div key={`learn-${learnIdx}`} {...cardTransition}>
+                <div className="card card-modern rounded-3xl bg-base-100 shadow-xl">
+                  <div className="card-body items-center text-center space-y-3 p-5 sm:p-8">
+                    <span className="text-sm text-base-content/50 font-medium">
+                      📖 Learn — Card {learnIdx + 1} of {words.length}
                     </span>
-                  ))}
-                </div>
-                <button
-                  className="btn btn-ghost btn-xs rounded-full"
-                  onClick={revealRecallHint}
-                  disabled={recallRevealed >= currentRecallWord.word.length || !!recallFeedback}
-                >
-                  💡 Reveal next letter (−20 pts)
-                </button>
-                {recallFeedback !== "correct" ? (
-                  <div className="join w-full">
-                    <input
-                      type="text"
-                      className="input input-bordered join-item rounded-l-full w-full"
-                      placeholder="Type the word"
-                      value={recallGuess}
-                      onChange={(e) => setRecallGuess(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && submitRecall()}
-                      autoComplete="off"
-                      autoCorrect="off"
-                      autoCapitalize="off"
-                      spellCheck={false}
-                    />
-                    <button
-                      className="btn btn-primary join-item rounded-r-full"
-                      onClick={submitRecall}
-                      disabled={!recallGuess.trim()}
-                    >
-                      Check
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <div className="alert alert-success rounded-xl">
-                      <Check className="h-4 w-4" />
-                      <span>
-                        {currentRecallWord.word} — +{recallWordScore} points
-                      </span>
+                    <div className="flex items-center gap-2 word-reveal">
+                      <h2 className="text-3xl font-bold text-primary">{currentLearnWord.word}</h2>
+                      <button
+                        className="btn btn-circle btn-sm btn-primary shadow-md"
+                        onClick={() => speak(currentLearnWord.word)}
+                        aria-label="Hear word"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                      </button>
                     </div>
-                    <button className="btn btn-primary rounded-full w-full" onClick={nextRecallWord}>
-                      {recallIdx === words.length - 1 ? "Finish session →" : "Next word →"}
+                    <p className="text-sm italic text-secondary font-semibold">
+                      {currentLearnWord.partOfSpeech}
+                    </p>
+                    <p className="max-w-sm text-base-content/90">{currentLearnWord.definition}</p>
+                    {currentLearnWord.sentence && (
+                      <p className="text-sm italic text-base-content/60 max-w-sm bg-base-200/60 rounded-xl px-4 py-2">
+                        &ldquo;{currentLearnWord.sentence}&rdquo;
+                      </p>
+                    )}
+                    <div className="flex gap-2 w-full mt-2">
+                      <button
+                        className="btn rounded-full flex-1"
+                        disabled={learnIdx === 0}
+                        onClick={() => setLearnIdx((i) => i - 1)}
+                      >
+                        ← Back
+                      </button>
+                      <button
+                        className="btn btn-primary rounded-full flex-1"
+                        onClick={() => {
+                          if (learnIdx < words.length - 1) setLearnIdx((i) => i + 1);
+                          else goToProduce();
+                        }}
+                      >
+                        {learnIdx === words.length - 1 ? "Start writing →" : "Next →"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {stage === "produce" && currentProduceWord && (
+              <motion.div key={`produce-${produceIdx}`} {...cardTransition}>
+                <div className="card card-modern rounded-3xl bg-base-100 shadow-xl">
+                  <div className="card-body space-y-3 p-5 sm:p-8">
+                    <span className="text-sm text-base-content/50 font-medium">
+                      ✍️ Produce — Word {produceIdx + 1} of {words.length}
+                    </span>
+                    <p className="text-center">
+                      Write your own sentence using{" "}
+                      <b className="text-primary-content bg-primary/20 px-1.5 py-0.5 rounded-md">
+                        {currentProduceWord.word}
+                      </b>
+                    </p>
+                    <p className="text-xs text-center text-base-content/50">
+                      Reminder: {currentProduceWord.definition}
+                    </p>
+                    <textarea
+                      className="textarea textarea-bordered w-full rounded-xl focus:textarea-secondary"
+                      rows={3}
+                      placeholder="Type your sentence..."
+                      value={sentence}
+                      onChange={(e) => setSentence(e.target.value)}
+                      disabled={grading || !!gradeResult}
+                    />
+                    {!gradeResult && (
+                      <button
+                        className="btn btn-primary rounded-full w-full"
+                        onClick={checkSentence}
+                        disabled={!sentence.trim() || grading}
+                      >
+                        {grading ? (
+                          <span className="loading loading-dots loading-sm" />
+                        ) : (
+                          "Check with AI"
+                        )}
+                      </button>
+                    )}
+                    {gradeError && (
+                      <div className="alert alert-warning rounded-xl">
+                        <span>Couldn&apos;t reach the grading service — try again.</span>
+                      </div>
+                    )}
+                    {gradeResult && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="space-y-3"
+                      >
+                        <div
+                          className={`rounded-xl p-4 space-y-2 ${
+                            gradeResult.usesWordCorrectly
+                              ? "bg-accent/10 border border-accent/30"
+                              : "bg-error/10 border border-error/30"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`text-xs font-bold uppercase tracking-wide ${
+                                gradeResult.usesWordCorrectly ? "text-accent" : "text-error"
+                              }`}
+                            >
+                              {gradeResult.usesWordCorrectly ? "Nice work" : "Not quite"}
+                            </span>
+                            <StarRating rating={gradeResult.qualityRating} />
+                          </div>
+                          <p className="text-sm">{gradeResult.feedback}</p>
+                        </div>
+                        <div className="rounded-xl p-3 bg-secondary/10 border border-dashed border-secondary/40 flex gap-2">
+                          <Lightbulb className="h-4 w-4 shrink-0 text-secondary mt-0.5" />
+                          <p className="text-xs text-base-content/80">{gradeResult.tip}</p>
+                        </div>
+                        <button className="btn btn-primary rounded-full w-full" onClick={nextProduceWord}>
+                          {produceIdx === words.length - 1
+                            ? "Start recognition check →"
+                            : "Next word →"}
+                        </button>
+                      </motion.div>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {stage === "recognize" && currentRecognizeWord && (
+              <motion.div key={`recognize-${recognizeIdx}`} {...cardTransition}>
+                <div className="card card-modern rounded-3xl bg-base-100 shadow-xl">
+                  <div className="card-body space-y-3 p-5 sm:p-8">
+                    <span className="text-sm text-base-content/50 font-medium">
+                      🎯 Recognize — Question {recognizeIdx + 1} of {words.length}
+                    </span>
+                    <p className="text-center">
+                      Which word means: <b>&ldquo;{currentRecognizeWord.definition}&rdquo;</b>?
+                    </p>
+                    <div className="flex flex-col gap-2">
+                      {recognizeOptions.map((option) => {
+                        const answered = recognizeAnswered;
+                        const isCorrectOption = answered && option === answered.correct;
+                        const isWrongSelected =
+                          answered && option === answered.selected && option !== answered.correct;
+                        return (
+                          <button
+                            key={option}
+                            className={`btn rounded-xl justify-start font-normal transition-all ${
+                              isCorrectOption
+                                ? "btn-success"
+                                : isWrongSelected
+                                  ? "btn-error"
+                                  : "btn-outline hover:btn-secondary"
+                            }`}
+                            disabled={!!answered}
+                            onClick={() => answerRecognize(option)}
+                          >
+                            {option}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {stage === "recall" && currentRecallWord && (
+              <motion.div key={`recall-${recallIdx}`} {...cardTransition}>
+                <div className="card card-modern rounded-3xl bg-base-100 shadow-xl">
+                  <div className="card-body items-center text-center space-y-3 p-5 sm:p-8">
+                    <span className="text-sm text-base-content/50 font-medium">
+                      🔍 Recall — Word {recallIdx + 1} of {words.length} ·{" "}
+                      <span className="text-primary font-bold">{recallScore} pts</span>
+                    </span>
+                    <p className="italic text-secondary font-semibold">
+                      {currentRecallWord.partOfSpeech}
+                    </p>
+                    <p className="max-w-sm">{currentRecallWord.definition}</p>
+                    <div className="flex gap-1.5 flex-wrap justify-center">
+                      {currentRecallWord.word.split("").map((letter, i) => (
+                        <motion.span
+                          key={i}
+                          animate={i < recallRevealed ? { scale: [1.15, 1] } : {}}
+                          transition={{ duration: 0.2 }}
+                          className={`w-8 h-9 rounded-md grid place-items-center font-bold uppercase shadow-sm ${
+                            i < recallRevealed
+                              ? i === 0
+                                ? "bg-primary/25 text-primary-content"
+                                : "bg-secondary/20"
+                              : "bg-base-200 text-transparent"
+                          }`}
+                        >
+                          {i < recallRevealed ? letter : "•"}
+                        </motion.span>
+                      ))}
+                    </div>
+                    <button
+                      className="btn btn-ghost btn-xs rounded-full"
+                      onClick={revealRecallHint}
+                      disabled={recallRevealed >= currentRecallWord.word.length || !!recallFeedback}
+                    >
+                      💡 Reveal next letter (−20 pts)
                     </button>
-                  </>
-                )}
-                {recallFeedback === "incorrect" && (
-                  <p className="text-sm text-error flex items-center gap-1">
-                    <Lock className="h-3 w-3" /> Not quite — try again or use a hint.
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
+                    {recallFeedback !== "correct" ? (
+                      <div className="join w-full">
+                        <input
+                          type="text"
+                          className="input input-bordered join-item rounded-l-full w-full"
+                          placeholder="Type the word"
+                          value={recallGuess}
+                          onChange={(e) => setRecallGuess(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && submitRecall()}
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="off"
+                          spellCheck={false}
+                        />
+                        <button
+                          className="btn btn-primary join-item rounded-r-full"
+                          onClick={submitRecall}
+                          disabled={!recallGuess.trim()}
+                        >
+                          Check
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="alert alert-success rounded-xl correct-answer">
+                          <Check className="h-4 w-4" />
+                          <span>
+                            {currentRecallWord.word} — +{recallWordScore} points
+                          </span>
+                        </div>
+                        <button className="btn btn-primary rounded-full w-full" onClick={nextRecallWord}>
+                          {recallIdx === words.length - 1 ? "Finish session →" : "Next word →"}
+                        </button>
+                      </>
+                    )}
+                    {recallFeedback === "incorrect" && (
+                      <p className="text-sm text-error font-medium incorrect-answer rounded-lg px-2">
+                        Not quite — try again or use a hint.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </div>

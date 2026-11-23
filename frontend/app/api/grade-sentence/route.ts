@@ -7,15 +7,23 @@ const client = new Anthropic();
 
 const SentenceGradeSchema = z.object({
   usesWordCorrectly: z.boolean(),
+  qualityRating: z.number().int().min(1).max(5),
   feedback: z.string(),
+  tip: z.string(),
 });
 
 const SYSTEM_PROMPT =
   "You grade a middle-school student's practice sentence for a vocabulary word. " +
-  "Check: does the sentence actually use the target word (any normal inflected form is fine), " +
-  "and does it use it in a way that fits its real meaning? " +
+  "Check whether the sentence actually uses the target word (any normal inflected " +
+  "form is fine) in a way that fits its real meaning. " +
+  "Rate the sentence 1-5 on how well it demonstrates understanding and natural use " +
+  "of the word (1 = doesn't show understanding at all, 5 = clear, natural, well-used). " +
   "Write feedback as one short, encouraging sentence aimed at a student that age — " +
-  "if correct, say what's good about it; if not, explain the mistake without giving away a corrected sentence.";
+  "if correct, say what's good about it; if not, explain the mistake without giving " +
+  "away a corrected sentence. " +
+  "Also give one short, concrete tip for using this word well in a sentence — a typical " +
+  "context it's used in, a word it often pairs with, or its part of speech — useful " +
+  "whether or not they got it right this time.";
 
 export async function POST(request: Request) {
   const { word, definition, sentence } = await request.json();
@@ -35,7 +43,7 @@ export async function POST(request: Request) {
   try {
     const response = await client.messages.parse({
       model: "claude-haiku-5-5",
-      max_tokens: 300,
+      max_tokens: 700,
       system: SYSTEM_PROMPT,
       messages: [
         {
