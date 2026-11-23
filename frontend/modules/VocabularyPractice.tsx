@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Volume2, Check, Star, BookOpen, PenSquare, Target, Search, Lightbulb } from "lucide-react";
 import { VOCABULARY_WORDS } from "@/data/vocabularyWords";
+import { ESL_WORDS } from "@/data/eslWords";
 import { PracticeWord } from "@/types/PracticeWord";
 import { shuffleArray } from "@/helpers/shuffleArray";
 import useWordPronunciation from "@/hooks/useWordPronunciation";
@@ -15,6 +16,20 @@ const SESSION_SIZE = 8;
 
 type Stage = "learn" | "produce" | "recognize" | "recall";
 type Phase = "setup" | "session" | "summary";
+type Track = "middleSchool" | "esl";
+
+const TRACKS: Record<Track, { label: string; words: PracticeWord[]; description: string }> = {
+  middleSchool: {
+    label: "🐝 Middle School Words",
+    words: VOCABULARY_WORDS,
+    description: "Words from “100 Words Every Middle Schooler Should Know”",
+  },
+  esl: {
+    label: "🌍 ESL Everyday Words",
+    words: ESL_WORDS,
+    description: "Common everyday words and connectors English learners often mix up",
+  },
+};
 
 type GradeResult = {
   usesWordCorrectly: boolean;
@@ -53,13 +68,14 @@ function StarRating({ rating }: { rating: number }) {
 
 export default function VocabularyPractice() {
   const [phase, setPhase] = React.useState<Phase>("setup");
+  const [track, setTrack] = React.useState<Track>("middleSchool");
   const [words, setWords] = React.useState<PracticeWord[]>([]);
   const [stage, setStage] = React.useState<Stage>("learn");
 
   const { speak } = useWordPronunciation({ rate: 0.9 });
 
   const startSession = () => {
-    setWords(shuffleArray(VOCABULARY_WORDS).slice(0, SESSION_SIZE));
+    setWords(shuffleArray(TRACKS[track].words).slice(0, SESSION_SIZE));
     setStage("learn");
     setLearnIdx(0);
     setProduceIdx(0);
@@ -229,10 +245,24 @@ export default function VocabularyPractice() {
               Learn a word, write your own sentence with it (AI-checked), then a quick
               recognition and recall check make sure it stuck.
             </p>
+
+            <div className="tabs tabs-boxed grid grid-cols-2 bg-base-200 rounded-full p-1 w-full">
+              {(Object.keys(TRACKS) as Track[]).map((t) => (
+                <a
+                  key={t}
+                  className={`tab rounded-full font-semibold text-xs sm:text-sm ${
+                    track === t ? "tab-active" : ""
+                  }`}
+                  onClick={() => setTrack(t)}
+                >
+                  {TRACKS[t].label}
+                </a>
+              ))}
+            </div>
             <p className="text-xs text-base-content/50">
-              {VOCABULARY_WORDS.length} words from &ldquo;100 Words Every Middle Schooler
-              Should Know&rdquo;
+              {TRACKS[track].words.length} words — {TRACKS[track].description}
             </p>
+
             <button className="btn btn-primary btn-lg rounded-full w-full mt-2" onClick={startSession}>
               Start a Session ({SESSION_SIZE} words) 📖
             </button>
