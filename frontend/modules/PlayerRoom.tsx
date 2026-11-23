@@ -305,6 +305,10 @@ export default function PlayerRoom({ params }: { params: { roomId: string } }) {
                 onChange={(e) => setGuess(e.target.value.toLowerCase())}
                 onKeyDown={(e) => e.key === "Enter" && submitGuess()}
                 autoFocus
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
               />
               <button
                 className="btn btn-primary join-item rounded-r-full px-6"
