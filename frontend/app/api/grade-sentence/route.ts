@@ -6,9 +6,9 @@ import { NextResponse } from "next/server";
 const client = new Anthropic();
 
 const SentenceGradeSchema = z.object({
+  feedback: z.string(),
   usesWordCorrectly: z.boolean(),
   qualityRating: z.number().int().min(1).max(5),
-  feedback: z.string(),
   tip: z.string(),
 });
 

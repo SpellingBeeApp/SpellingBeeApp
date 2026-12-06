@@ -76,6 +76,9 @@ const STAGE_META: Record<Stage, { label: string; icon: typeof BookOpen }> = {
 const CURRICULUM_STAGE_ORDER: Stage[] = ["learn", "produce", "recognize"];
 const REVIEW_STAGE_ORDER: Stage[] = ["recall"];
 
+/** Below this quality rating, offer a rewrite instead of just moving on. */
+const RETRY_QUALITY_THRESHOLD = 4;
+
 const cardTransition = {
   initial: { opacity: 0, y: 12 },
   animate: { opacity: 1, y: 0 },
@@ -234,6 +237,12 @@ export default function VocabularyPractice() {
     } finally {
       setGrading(false);
     }
+  };
+
+  const retrySentence = () => {
+    setSentence("");
+    setGradeResult(null);
+    setGradeError(false);
   };
 
   const nextProduceWord = () => {
@@ -661,11 +670,30 @@ export default function VocabularyPractice() {
                           <Lightbulb className="h-4 w-4 shrink-0 text-secondary mt-0.5" />
                           <p className="text-xs text-base-content/80">{gradeResult.tip}</p>
                         </div>
-                        <button className="btn btn-primary rounded-full w-full" onClick={nextProduceWord}>
-                          {produceIdx === words.length - 1
-                            ? "Start recognition check →"
-                            : "Next word →"}
-                        </button>
+                        {gradeResult.qualityRating < RETRY_QUALITY_THRESHOLD ? (
+                          <div className="space-y-2">
+                            <button
+                              className="btn btn-secondary rounded-full w-full"
+                              onClick={retrySentence}
+                            >
+                              ✏️ Try a New Sentence
+                            </button>
+                            <button
+                              className="btn btn-ghost btn-sm rounded-full w-full"
+                              onClick={nextProduceWord}
+                            >
+                              {produceIdx === words.length - 1
+                                ? "Skip to recognition check →"
+                                : "Skip to next word →"}
+                            </button>
+                          </div>
+                        ) : (
+                          <button className="btn btn-primary rounded-full w-full" onClick={nextProduceWord}>
+                            {produceIdx === words.length - 1
+                              ? "Start recognition check →"
+                              : "Next word →"}
+                          </button>
+                        )}
                       </motion.div>
                     )}
                   </div>
