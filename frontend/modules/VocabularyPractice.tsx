@@ -57,6 +57,9 @@ type GradeResult = {
   usesWordCorrectly: boolean;
   qualityRating: number;
   feedback: string;
+  grammarNote: string | null;
+  spellingNote: string | null;
+  thinkingNote: string | null;
   tip: string;
 };
 
@@ -666,6 +669,38 @@ export default function VocabularyPractice() {
                           </div>
                           <p className="text-sm">{gradeResult.feedback}</p>
                         </div>
+                        {(gradeResult.grammarNote ||
+                          gradeResult.spellingNote ||
+                          gradeResult.thinkingNote) && (
+                          <div className="space-y-1.5">
+                            {gradeResult.grammarNote && (
+                              <div className="rounded-lg px-3 py-2 bg-info/10 border border-info/30 flex gap-2 text-xs">
+                                <span className="font-bold text-info shrink-0">Grammar</span>
+                                <span className="text-base-content/80">
+                                  {gradeResult.grammarNote}
+                                </span>
+                              </div>
+                            )}
+                            {gradeResult.spellingNote && (
+                              <div className="rounded-lg px-3 py-2 bg-warning/10 border border-warning/30 flex gap-2 text-xs">
+                                <span className="font-bold text-warning shrink-0">Spelling</span>
+                                <span className="text-base-content/80">
+                                  {gradeResult.spellingNote}
+                                </span>
+                              </div>
+                            )}
+                            {gradeResult.thinkingNote && (
+                              <div className="rounded-lg px-3 py-2 bg-purple-500/10 border border-purple-500/30 flex gap-2 text-xs">
+                                <span className="font-bold text-purple-500 shrink-0">
+                                  Think Deeper
+                                </span>
+                                <span className="text-base-content/80">
+                                  {gradeResult.thinkingNote}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                         <div className="rounded-xl p-3 bg-secondary/10 border border-dashed border-secondary/40 flex gap-2">
                           <Lightbulb className="h-4 w-4 shrink-0 text-secondary mt-0.5" />
                           <p className="text-xs text-base-content/80">{gradeResult.tip}</p>
