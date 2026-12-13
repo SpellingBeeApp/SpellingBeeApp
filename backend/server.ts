@@ -27,6 +27,15 @@ import { calculateScoreboard } from "./helpers/calculateScoreboard";
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
+
+/**
+ * Lightweight route for uptime pings (see .github/workflows/keep-backend-awake.yml)
+ * to hit, so Render's free tier doesn't spin the service down from inactivity.
+ */
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
 const server = app.listen(port);
 const io = new Server(server, {
   cors: {

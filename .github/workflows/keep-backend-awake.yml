@@ -1,0 +1,17 @@
+name: Keep backend awake
+
+# Pings the Render backend's /health route every 10 minutes (under Render's
+# ~15-minute free-tier idle timeout) so it never fully spins down and users
+# don't hit a 30-60s cold start. Free on a public repo — GitHub doesn't cap
+# Actions minutes here.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend health endpoint
+        run: curl -fsS https://spellingbee-backend-sgvo.onrender.com/health
