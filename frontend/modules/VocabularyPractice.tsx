@@ -11,18 +11,27 @@ import { PracticeWord } from "@/types/PracticeWord";
 import { shuffleArray } from "@/helpers/shuffleArray";
 import useWordPronunciation from "@/hooks/useWordPronunciation";
 import Confetti from "./PlayerRoom/Confetti";
+import VocabCurriculumPicker from "./VocabCurriculumPicker";
 import {
   recordAttempt,
   recordCompletedSession,
   recordCorrectAttempt,
   recordMissedWord,
+  loadPracticeProgress,
+  getDueWords,
+  markUnitComplete,
 } from "@/helpers/practiceProgress";
-
-const SESSION_SIZE = 8;
+import {
+  VocabCurriculumUnit,
+  canClearVocabUnit,
+  getNextVocabUnit,
+  isVocabUnitComplete,
+} from "@/helpers/vocabCurriculum";
 
 type Stage = "learn" | "produce" | "recognize" | "recall";
 type Phase = "setup" | "session" | "summary";
 type Track = "middleSchool" | "esl";
+type SessionKind = "curriculum" | "review";
 
 const TRACKS: Record<
   Track,
@@ -48,16 +57,30 @@ type GradeResult = {
   usesWordCorrectly: boolean;
   qualityRating: number;
   feedback: string;
+  grammarNote: string | null;
+  spellingNote: string | null;
+  thinkingNote: string | null;
   tip: string;
 };
 
-const STAGE_ORDER: Stage[] = ["learn", "produce", "recognize", "recall"];
+type UnitResult = {
+  unit: VocabCurriculumUnit;
+  justCompleted: boolean;
+  nextUnit: VocabCurriculumUnit | null;
+};
+
 const STAGE_META: Record<Stage, { label: string; icon: typeof BookOpen }> = {
   learn: { label: "Learn", icon: BookOpen },
   produce: { label: "Produce", icon: PenSquare },
   recognize: { label: "Recognize", icon: Target },
   recall: { label: "Recall", icon: Search },
 };
+
+const CURRICULUM_STAGE_ORDER: Stage[] = ["learn", "produce", "recognize"];
+const REVIEW_STAGE_ORDER: Stage[] = ["recall"];
+
+/** Below this quality rating, offer a rewrite instead of just moving on. */
+const RETRY_QUALITY_THRESHOLD = 4;
 
 const cardTransition = {
   initial: { opacity: 0, y: 12 },
@@ -84,18 +107,82 @@ export default function VocabularyPractice() {
   const [track, setTrack] = React.useState<Track>("middleSchool");
   const [words, setWords] = React.useState<PracticeWord[]>([]);
   const [stage, setStage] = React.useState<Stage>("learn");
+  const [kind, setKind] = React.useState<SessionKind>("curriculum");
+  const [activeUnit, setActiveUnit] = React.useState<VocabCurriculumUnit | null>(null);
+  const [unitResult, setUnitResult] = React.useState<UnitResult | null>(null);
+  const [dueCount, setDueCount] = React.useState(0);
 
   const { speak } = useWordPronunciation({ rate: 0.9 });
 
-  const startSession = () => {
-    setWords(shuffleArray(TRACKS[track].words).slice(0, SESSION_SIZE));
-    setStage("learn");
+  const stageOrder = kind === "review" ? REVIEW_STAGE_ORDER : CURRICULUM_STAGE_ORDER;
+
+  // Due-word count only exists in localStorage — load after mount so the
+  // server render and first client render match (same hydration-safe
+  // pattern used by PracticeQuiz's progressSummary).
+  React.useEffect(() => {
+    if (phase !== "setup") return;
+    const progress = loadPracticeProgress();
+    const trackWords = new Set(TRACKS[track].words.map((w) => w.word));
+    setDueCount(getDueWords(progress).filter((word) => trackWords.has(word)).length);
+  }, [phase, track]);
+
+  const trackWordMap = React.useMemo(
+    () => Object.fromEntries(TRACKS[track].words.map((w) => [w.word, w])),
+    [track],
+  );
+
+  const beginSession = (sessionWords: PracticeWord[], sessionKind: SessionKind, startStage: Stage) => {
+    setWords(sessionWords);
+    setKind(sessionKind);
+    setStage(startStage);
     setLearnIdx(0);
     setProduceIdx(0);
+    setSentence("");
+    setGradeResult(null);
+    setRecognizeIdx(0);
+    setRecognizeCorrect(0);
+    setRecognizeAnswered(null);
     setRecallIdx(0);
     setRecallScore(0);
-    setRecognizeCorrect(0);
+    setUnitResult(null);
     setPhase("session");
+  };
+
+  const startUnit = (unit: VocabCurriculumUnit) => {
+    const unitWords = unit.words.map((word) => trackWordMap[word]).filter(Boolean);
+    if (unitWords.length === 0) return;
+    setActiveUnit(unit);
+    beginSession(unitWords, "curriculum", "learn");
+  };
+
+  const startReview = () => {
+    const progress = loadPracticeProgress();
+    const trackWords = new Set(TRACKS[track].words.map((w) => w.word));
+    const dueWords = getDueWords(progress)
+      .filter((word) => trackWords.has(word))
+      .map((word) => trackWordMap[word])
+      .filter((w): w is PracticeWord => Boolean(w));
+
+    if (dueWords.length === 0) return;
+    setActiveUnit(null);
+    beginSession(dueWords, "review", "recall");
+  };
+
+  const finishCurriculumUnit = () => {
+    recordCompletedSession();
+    if (activeUnit) {
+      const progress = loadPracticeProgress();
+      const alreadyComplete = isVocabUnitComplete(progress, activeUnit);
+      const justCompleted = !alreadyComplete && canClearVocabUnit(progress, activeUnit);
+      if (justCompleted) markUnitComplete(activeUnit.id);
+
+      setUnitResult({
+        unit: activeUnit,
+        justCompleted,
+        nextUnit: justCompleted ? getNextVocabUnit(activeUnit) : null,
+      });
+    }
+    setPhase("summary");
   };
 
   // ---------------- Learn ----------------
@@ -155,6 +242,12 @@ export default function VocabularyPractice() {
     }
   };
 
+  const retrySentence = () => {
+    setSentence("");
+    setGradeResult(null);
+    setGradeError(false);
+  };
+
   const nextProduceWord = () => {
     if (produceIdx < words.length - 1) {
       setProduceIdx((i) => i + 1);
@@ -165,7 +258,6 @@ export default function VocabularyPractice() {
       setStage("recognize");
       setRecognizeIdx(0);
       setRecognizeCorrect(0);
-      setRecognizeAnswered(null);
     }
   };
 
@@ -206,9 +298,7 @@ export default function VocabularyPractice() {
         setRecognizeIdx((i) => i + 1);
         setRecognizeAnswered(null);
       } else {
-        setStage("recall");
-        setRecallIdx(0);
-        setRecallScore(0);
+        finishCurriculumUnit();
       }
     }, 900);
   };
@@ -281,8 +371,9 @@ export default function VocabularyPractice() {
             />
             <h1 className="text-2xl sm:text-3xl font-bold">📚 Vocabulary Builder</h1>
             <p className="text-base-content/70">
-              Learn a word, write your own sentence with it (AI-checked), then a quick
-              recognition and recall check make sure it stuck.
+              Work through the curriculum in order — learn a word, write your own
+              sentence with it (AI-checked), then a quick recognition check. Review
+              due words later to lock them in for good.
             </p>
 
             <div className="tabs tabs-boxed grid grid-cols-2 bg-base-200 rounded-full p-1 w-full">
@@ -308,9 +399,18 @@ export default function VocabularyPractice() {
               <p className="text-xs text-base-content/70 mt-0.5">{TRACKS[track].source}</p>
             </div>
 
-            <button className="btn btn-primary btn-lg rounded-full w-full mt-2" onClick={startSession}>
-              Start a Session ({SESSION_SIZE} words) 📖
-            </button>
+            <div className="w-full">
+              <VocabCurriculumPicker track={track} onSelectUnit={startUnit} />
+            </div>
+
+            {dueCount > 0 && (
+              <button
+                className="btn btn-outline btn-secondary rounded-full w-full"
+                onClick={startReview}
+              >
+                📚 Words Due for Review ({dueCount})
+              </button>
+            )}
 
             <Link
               href="/vocabulary/dashboard"
@@ -330,23 +430,62 @@ export default function VocabularyPractice() {
         <Confetti />
         <div className="card card-modern rounded-3xl w-full max-w-lg bg-base-100 shadow-2xl animate-fade">
           <div className="card-body p-5 sm:p-8 space-y-4 text-center">
-            <h1 className="text-2xl sm:text-3xl font-bold">🎉 Session Complete!</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">
+              {kind === "review" ? "🎉 Review Complete!" : "🎉 Unit Complete!"}
+            </h1>
             <div className="stats stats-vertical sm:stats-horizontal w-full shadow bg-primary/10 rounded-2xl">
-              <div className="stat">
-                <div className="stat-title">Recognize score</div>
-                <div className="stat-value text-primary">
-                  {recognizeCorrect}/{words.length}
+              {kind === "curriculum" ? (
+                <div className="stat">
+                  <div className="stat-title">Recognize score</div>
+                  <div className="stat-value text-primary">
+                    {recognizeCorrect}/{words.length}
+                  </div>
                 </div>
-              </div>
-              <div className="stat">
-                <div className="stat-title">Recall score</div>
-                <div className="stat-value text-primary">{recallScore} pts</div>
-              </div>
+              ) : (
+                <div className="stat">
+                  <div className="stat-title">Recall score</div>
+                  <div className="stat-value text-primary">{recallScore} pts</div>
+                </div>
+              )}
             </div>
+
+            {kind === "curriculum" && activeUnit && (
+              <div
+                className={`alert rounded-xl ${unitResult?.justCompleted ? "alert-success" : "alert-info"}`}
+              >
+                <span>
+                  {unitResult?.justCompleted
+                    ? unitResult.nextUnit
+                      ? `📘 Unit ${activeUnit.unitNumber} complete! The next unit is unlocked.`
+                      : `📘 Unit ${activeUnit.unitNumber} complete! You've finished this track's curriculum 🎉`
+                    : "📘 Use every word correctly at least once to clear this unit and unlock the next one."}
+                </span>
+              </div>
+            )}
+
             <div className="flex gap-2">
-              <button className="btn btn-primary rounded-full flex-1" onClick={startSession}>
-                New Session
-              </button>
+              {kind === "curriculum" && unitResult?.justCompleted && unitResult.nextUnit ? (
+                <button
+                  className="btn btn-primary rounded-full flex-1"
+                  onClick={() => startUnit(unitResult.nextUnit!)}
+                >
+                  Next Unit →
+                </button>
+              ) : kind === "curriculum" && !unitResult?.justCompleted ? (
+                <button
+                  className="btn btn-primary rounded-full flex-1"
+                  onClick={() => activeUnit && startUnit(activeUnit)}
+                >
+                  Try Again
+                </button>
+              ) : (
+                <button
+                  className="btn btn-primary rounded-full flex-1"
+                  onClick={() => setPhase("setup")}
+                >
+                  Back to Practice
+                </button>
+              )}
               <Link href="/" className="btn btn-outline rounded-full flex-1">
                 Home
               </Link>
@@ -372,32 +511,46 @@ export default function VocabularyPractice() {
               ← Home
             </Link>
 
-            <div className="flex items-center gap-1 bg-base-100/70 rounded-full p-1 shadow-sm">
-              {STAGE_ORDER.map((s, i) => {
-                const isDone = STAGE_ORDER.indexOf(stage) > i;
-                const isActive = stage === s;
-                const Icon = STAGE_META[s].icon;
-                return (
-                  <div
-                    key={s}
-                    className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 transition-colors ${
-                      isActive
-                        ? "bg-primary text-primary-content"
-                        : isDone
-                          ? "text-accent"
-                          : "text-base-content/30"
-                    }`}
-                    title={STAGE_META[s].label}
-                  >
-                    {isDone ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
-                    <span className="text-[11px] font-bold hidden sm:inline">
-                      {STAGE_META[s].label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            {stageOrder.length > 1 && (
+              <div className="flex items-center gap-1 bg-base-100/70 rounded-full p-1 shadow-sm">
+                {stageOrder.map((s, i) => {
+                  const isDone = stageOrder.indexOf(stage) > i;
+                  const isActive = stage === s;
+                  const Icon = STAGE_META[s].icon;
+                  return (
+                    <div
+                      key={s}
+                      className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 transition-colors ${
+                        isActive
+                          ? "bg-primary text-primary-content"
+                          : isDone
+                            ? "text-accent"
+                            : "text-base-content/30"
+                      }`}
+                      title={STAGE_META[s].label}
+                    >
+                      {isDone ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
+                      <span className="text-[11px] font-bold hidden sm:inline">
+                        {STAGE_META[s].label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
+
+          {kind === "review" ? (
+            <div className="badge badge-accent rounded-full gap-1">
+              📚 Reviewing words due today
+            </div>
+          ) : (
+            activeUnit && (
+              <div className="badge badge-primary rounded-full gap-1">
+                📘 Unit {activeUnit.unitNumber}
+              </div>
+            )
+          )}
 
           <AnimatePresence mode="wait">
             {stage === "learn" && currentLearnWord && (
@@ -516,15 +669,66 @@ export default function VocabularyPractice() {
                           </div>
                           <p className="text-sm">{gradeResult.feedback}</p>
                         </div>
+                        {(gradeResult.grammarNote ||
+                          gradeResult.spellingNote ||
+                          gradeResult.thinkingNote) && (
+                          <div className="space-y-1.5">
+                            {gradeResult.grammarNote && (
+                              <div className="rounded-lg px-3 py-2 bg-info/10 border border-info/30 flex gap-2 text-xs">
+                                <span className="font-bold text-info shrink-0">Grammar</span>
+                                <span className="text-base-content/80">
+                                  {gradeResult.grammarNote}
+                                </span>
+                              </div>
+                            )}
+                            {gradeResult.spellingNote && (
+                              <div className="rounded-lg px-3 py-2 bg-warning/10 border border-warning/30 flex gap-2 text-xs">
+                                <span className="font-bold text-warning shrink-0">Spelling</span>
+                                <span className="text-base-content/80">
+                                  {gradeResult.spellingNote}
+                                </span>
+                              </div>
+                            )}
+                            {gradeResult.thinkingNote && (
+                              <div className="rounded-lg px-3 py-2 bg-purple-500/10 border border-purple-500/30 flex gap-2 text-xs">
+                                <span className="font-bold text-purple-500 shrink-0">
+                                  Think Deeper
+                                </span>
+                                <span className="text-base-content/80">
+                                  {gradeResult.thinkingNote}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                         <div className="rounded-xl p-3 bg-secondary/10 border border-dashed border-secondary/40 flex gap-2">
                           <Lightbulb className="h-4 w-4 shrink-0 text-secondary mt-0.5" />
                           <p className="text-xs text-base-content/80">{gradeResult.tip}</p>
                         </div>
-                        <button className="btn btn-primary rounded-full w-full" onClick={nextProduceWord}>
-                          {produceIdx === words.length - 1
-                            ? "Start recognition check →"
-                            : "Next word →"}
-                        </button>
+                        {gradeResult.qualityRating < RETRY_QUALITY_THRESHOLD ? (
+                          <div className="space-y-2">
+                            <button
+                              className="btn btn-secondary rounded-full w-full"
+                              onClick={retrySentence}
+                            >
+                              ✏️ Try a New Sentence
+                            </button>
+                            <button
+                              className="btn btn-ghost btn-sm rounded-full w-full"
+                              onClick={nextProduceWord}
+                            >
+                              {produceIdx === words.length - 1
+                                ? "Skip to recognition check →"
+                                : "Skip to next word →"}
+                            </button>
+                          </div>
+                        ) : (
+                          <button className="btn btn-primary rounded-full w-full" onClick={nextProduceWord}>
+                            {produceIdx === words.length - 1
+                              ? "Start recognition check →"
+                              : "Next word →"}
+                          </button>
+                        )}
                       </motion.div>
                     )}
                   </div>

@@ -72,6 +72,13 @@ export async function POST(request: Request) {
         { status: 502 },
       );
     }
-    throw error;
+    // Structured-output parse failures (e.g. a truncated response) land here
+    // as a plain Error, not an Anthropic.APIError — handle them the same way
+    // instead of letting them surface as an uncaught route exception.
+    console.error("vocab-insight failed:", error);
+    return NextResponse.json(
+      { error: "Could not generate an insight, please try again." },
+      { status: 502 },
+    );
   }
 }
